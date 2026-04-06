@@ -1,0 +1,12 @@
+[package]
+name = "volter-shell"
+version = "0.3.0"
+edition = "2021"
+description = "Graphical shell for VolterOS"
+authors = ["Your Name"]
+
+[dependencies]
+eframe = "0.27"
+egui = "0.27"
+sysinfo = "0.30"
+chrono = "0.4"
