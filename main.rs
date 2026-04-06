@@ -109,9 +109,6 @@ impl VolterOS {
     }
 
     fn draw_login(&mut self, ctx: &egui::Context) {
-        let screen_size = ctx.available_rect();
-        let cx = screen_size.width() / 2.0;
-
         egui::CentralPanel::default()
             .frame(egui::Frame::none().fill(egui::Color32::from_rgb(15, 15, 25)))
             .show(ctx, |ui| {
@@ -223,7 +220,7 @@ impl VolterOS {
             .frame(
                 egui::Frame::none()
                     .fill(egui::Color32::from_rgb(20, 20, 30))
-                    .inner_margin(egui::Margin::symmetric(4, 2)),
+                    .inner_margin(egui::Margin::symmetric(4.0, 2.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -248,6 +245,7 @@ impl VolterOS {
 
                     ui.separator();
 
+                    let mut to_close = Vec::new();
                     for window in &self.windows {
                         let btn = ui.add_sized(
                             [120.0, 28.0],
@@ -260,8 +258,11 @@ impl VolterOS {
                             .rounding(3.0),
                         );
                         if btn.clicked() {
-                            self.close_window(window.id);
+                            to_close.push(window.id);
                         }
+                    }
+                    for id in to_close {
+                        self.close_window(id);
                     }
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -406,14 +407,26 @@ impl VolterOS {
                     egui::RichText::new(format!("CPU: {:.1}%", self.cpu_usage))
                         .size(14.0),
                 );
-                self.draw_mini_graph(ui, &self.windows.iter().find(|w| w.app_type == AppType::SystemInfo).map(|w| &w.cpu_history).unwrap_or(&vec![]), egui::Color32::from_rgb(0, 180, 255));
+                let cpu_data = self.windows
+                    .iter()
+                    .find(|w| w.app_type == AppType::SystemInfo)
+                    .map(|w| &w.cpu_history)
+                    .cloned()
+                    .unwrap_or_default();
+                self.draw_mini_graph(ui, &cpu_data, egui::Color32::from_rgb(0, 180, 255));
             });
             ui.vertical(|ui| {
                 ui.label(
                     egui::RichText::new(format!("RAM: {:.1}%", self.mem_percent))
                         .size(14.0),
                 );
-                self.draw_mini_graph(ui, &self.windows.iter().find(|w| w.app_type == AppType::SystemInfo).map(|w| &w.mem_history).unwrap_or(&vec![]), egui::Color32::from_rgb(0, 215, 100));
+                let mem_data = self.windows
+                    .iter()
+                    .find(|w| w.app_type == AppType::SystemInfo)
+                    .map(|w| &w.mem_history)
+                    .cloned()
+                    .unwrap_or_default();
+                self.draw_mini_graph(ui, &mem_data, egui::Color32::from_rgb(0, 215, 100));
             });
         });
 
@@ -434,7 +447,7 @@ impl VolterOS {
         if data.is_empty() {
             return;
         }
-        let (rect, response) = ui.allocate_at_least(egui::vec2(200.0, 40.0), egui::Sense::hover());
+        let (rect, _response) = ui.allocate_at_least(egui::vec2(200.0, 40.0), egui::Sense::hover());
         let painter = ui.painter_at(rect);
         let max_val = data.iter().cloned().fold(0.0f32, f32::max).max(1.0);
         let step = rect.width() / (data.len() as f32 - 1.0).max(1.0);
@@ -533,7 +546,7 @@ impl eframe::App for VolterOS {
     }
 }
 
-fn main() -> eframe::Result {
+fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1024.0, 700.0])
@@ -543,6 +556,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "VolterOS",
         options,
-        Box::new(|cc| Ok(Box::new(VolterOS::new(cc)))),
+        Box::new(|cc| Box::new(VolterOS::new(cc))),
     )
 }
